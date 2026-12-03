@@ -1,0 +1,121 @@
+# Controle de Reversas: do Excel ao Power BI
+
+Projeto de portfólio em análise de dados. Um controle de logística reversa, construído primeiro em Excel e refeito em seguida com SQL, Python, Power BI e uma página web. **Todos os dados são sintéticos.**
+
+> **Status:** capítulo 1 (Excel) concluído. Os capítulos 2 a 5 estão em andamento.
+
+## O problema
+
+Um cliente envia todo dia um relatório com as ordens de coleta (OMs) de equipamentos (POS) que estão em unidades espalhadas pelo país. O equipamento é coletado, volta para São Paulo e é entregue na base. O relatório repete cada OM até ela ser coletada e informada, então acompanhar à mão significa:
+
+- descobrir quais OMs são novas e quais já estavam cadastradas;
+- calcular o prazo de coleta e a previsão de entrega de cada uma, em dias úteis e com feriados;
+- saber se a coleta, o embarque e a entrega saíram no prazo, e em qual polo estão os atrasos;
+- encontrar datas digitadas errado, cidades fora da base e quantidades vazias antes que virem número errado no relatório.
+
+## A solução em Excel (capítulo 1)
+
+```
+Relatório do cliente  →  ENTRADA  →  CONTROLE  →  PAINEL · SIMULADOR · QUALIDADE
+```
+
+| Aba | O que faz |
+|---|---|
+| ENTRADA | Power Query: limpa o relatório, separa UF e cidade, marca cada OM como NOVA ou JÁ CADASTRADA e gera avisos |
+| CONTROLE | Uma linha por OM. 29 colunas de fórmula calculam prazos, previsões, status e alertas |
+| PAINEL | Cartões, segmentações por polo e UF, linha do tempo e gráficos, ligados a tabelas dinâmicas |
+| SIMULADOR | Testa o efeito de mudar prazos de coleta e acréscimos de entrega, sem alterar o controle |
+| QUALIDADE | 21 verificações automáticas, com o "legado conhecido" separado dos problemas novos |
+| PARÂMETROS | Prazos de coleta especiais, feriados, ocorrências e exceções documentadas |
+
+![Painel](docs/imagens/01_painel.png)
+
+![Painel filtrado por um polo](docs/imagens/02_painel_polo12.png)
+
+![Entrada diária](docs/imagens/03_entrada.png)
+
+![Qualidade dos dados](docs/imagens/04_qualidade.png)
+
+![Simulador](docs/imagens/05_simulador.png)
+
+## Dados sintéticos e privacidade
+
+Nenhum dado real é publicado. Os dados são gerados por um script em Python, com semente fixa (42):
+
+- 2.000 OMs entre 05/01/2026 e 17/09/2026, numeradas de 9000001 a 9002000;
+- 14 polos, 10 representantes e 12 UFs fictícios, sobre municípios reais (geografia pública);
+- um polo com coleta boa e entrega ruim, para o painel ter uma história;
+- **falhas de qualidade injetadas de propósito**, para a aba QUALIDADE ter o que mostrar:
+
+| Código | Falha | Linhas |
+|---|---|---|
+| Q03 | Data de embarque absurda (ano distante ou texto) | 5 |
+| Q05 | Coleta anterior à solicitação | 66 |
+| Q06 | Embarque anterior à coleta | 3 |
+| Q07 | Entrega anterior ao embarque | 5 |
+| Q08 | Entrega anterior à solicitação | 2 |
+| Q09 | Entrega sem data de embarque | 88 |
+| Q10 | Disponibilização posterior à solicitação | 7 |
+| Q11 | UF com espaço sobrando | 24 |
+| Q13 | OMs de cidades sem prazo cadastrado | 4 |
+| Q15 | QTD vazia | 11 |
+| Q16 | QTD igual a zero | 422 |
+| Q17 | Entrega com DACTE vazio | 21 |
+| Q18 | Origens fora da base de municípios (documentadas como exceção) | 5 |
+
+**Prova cruzada:** a aba QUALIDADE do Excel e a medição feita em Python (`python/gerador/falhas.py`) dão o **mesmo número nas 21 verificações**.
+
+## Como reproduzir
+
+Requisitos: Windows, Python 3.14 e Excel 365 desktop (o arquivo usa Power Query e funções recentes).
+
+```
+git clone <endereço do repositório>
+cd projeto-logistica-reversa
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python python\gerar_dados.py
+python python\montar_excel.py
+pytest
+```
+
+- `gerar_dados.py` cria os CSVs em `data/synthetic`.
+- `montar_excel.py` cria um **esqueleto** do Excel (tabelas e fórmulas) e o relatório de exemplo. O arquivo final em `excel/Controle_Reversa_Portfolio.xlsx` recebeu, à mão, o Power Query, as tabelas dinâmicas, o painel e a proteção.
+- O `pytest` roda 49 testes. Rodar o gerador de novo produz arquivos idênticos.
+
+Para atualizar a aba ENTRADA no seu computador, ajuste o caminho da célula K7 para o arquivo `relatorio_cliente.xlsx` (um exemplo está em `data/synthetic/relatorio_cliente_exemplo.xlsx`). A senha das proteções de planilha é `portfolio`.
+
+## Estrutura do repositório
+
+```
+config/              parâmetros do gerador (config.yaml)
+data/reference/      lista pública de municípios
+data/synthetic/      CSVs e relatório de exemplo gerados pelo script
+docs/                dicionário de dados e imagens do README
+excel/               arquivo final do capítulo 1
+python/gerador/      código do gerador, das falhas e do esqueleto do Excel
+python/tests/        testes automáticos
+```
+
+O dicionário completo (47 colunas, tabelas, verificações Q01 a Q21 e regras) está em [`docs/Dicionario_Controle_Reversa.xlsx`](docs/Dicionario_Controle_Reversa.xlsx).
+
+## Decisões de projeto
+
+- **Sem macros.** O arquivo é `.xlsx`: Power Query, fórmulas e validação de dados.
+- **Regras nos parâmetros.** Prazos, feriados e ocorrências ficam na aba PARÂMETROS, não dentro das fórmulas.
+- **Legado separado do novo.** A QUALIDADE aceita o problema já conhecido e dispara só quando aparece algo novo.
+- **Dados reproduzíveis.** Semente fixa, configuração em arquivo e testes automáticos.
+
+## Próximos capítulos
+
+- [x] Capítulo 1: Excel (ENTRADA, CONTROLE, PAINEL, SIMULADOR, QUALIDADE)
+- [x] Gerador de dados sintéticos em Python, com testes
+- [ ] Capítulo 2: SQL
+- [ ] Capítulo 3: Python (ETL, qualidade e estatística)
+- [ ] Capítulo 4: Power BI
+- [ ] Capítulo 5: página web com o painel (GitHub Pages)
+
+## Autor
+
+**Rodrigo Oliveira** · [LinkedIn](https://www.linkedin.com/in/rodrigooliveira89)
