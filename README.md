@@ -65,6 +65,40 @@ Nenhum dado real é publicado. Os dados são gerados por um script em Python, co
 
 **Prova cruzada:** a aba QUALIDADE do Excel e a medição feita em Python (`python/gerador/falhas.py`) dão o **mesmo número nas 21 verificações**.
 
+## Modelo de dados (capítulo 2)
+
+```mermaid
+erDiagram
+    POLO ||--|{ CIDADE_ATENDIDA : agrupa
+    CIDADE_ATENDIDA ||--o| LEADTIME : "tem prazo de transito"
+    CIDADE_ATENDIDA ||--o| PRAZO_COLETA_ESPECIAL : "pode ter prazo especial"
+    CIDADE_ATENDIDA ||--o| EXCECAO_ORIGEM : "pode ser excecao documentada"
+    CIDADE_ATENDIDA ||--o{ OM : origina
+    OCORRENCIA |o--o{ OM : "e registrada em"
+    POLO |o--o{ OM : "polo manual"
+    OM {
+        int om PK
+        string chave FK
+        date data_solicitacao
+        date data_efetiva_coleta
+        date data_embarque
+        date data_efetiva_entrega
+    }
+    CIDADE_ATENDIDA {
+        string chave PK
+        string sigla FK
+        string representante
+        string modal
+    }
+    CALENDARIO {
+        date data PK
+        int eh_util
+        int seq_util
+    }
+```
+
+Os scripts estão na pasta `sql/`. As tabelas `stg_` guardam os dados crus; o modelo limpo tem tipos corretos, chaves primárias e estrangeiras, e um calendário de dias úteis.
+
 ## Como reproduzir
 
 Requisitos: Windows, Python 3.14 e Excel 365 desktop (o arquivo usa Power Query e funções recentes).
@@ -111,7 +145,7 @@ O dicionário completo (47 colunas, tabelas, verificações Q01 a Q21 e regras) 
 
 - [x] Capítulo 1: Excel (ENTRADA, CONTROLE, PAINEL, SIMULADOR, QUALIDADE)
 - [x] Gerador de dados sintéticos em Python, com testes
-- [ ] Capítulo 2: SQL
+- [ ] Capítulo 2: SQL (em andamento: modelo de dados pronto)
 - [ ] Capítulo 3: Python (ETL, qualidade e estatística)
 - [ ] Capítulo 4: Power BI
 - [ ] Capítulo 5: página web com o painel (GitHub Pages)
