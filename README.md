@@ -2,7 +2,7 @@
 
 Projeto de portfólio em análise de dados. Um controle de logística reversa, construído primeiro em Excel e refeito em seguida com SQL, Python, Power BI e uma página web. **Todos os dados são sintéticos.**
 
-> **Status:** capítulo 1 (Excel) concluído. Os capítulos 2 a 5 estão em andamento.
+> **Status:** capítulos 1 (Excel) e 2 (SQL) concluídos. Os capítulos 3 a 5 estão em andamento.
 
 ## O problema
 
@@ -99,6 +99,40 @@ erDiagram
 
 Os scripts estão na pasta `sql/`. As tabelas `stg_` guardam os dados crus; o modelo limpo tem tipos corretos, chaves primárias e estrangeiras, e um calendário de dias úteis.
 
+## Capítulo 2: SQL (MySQL)
+
+O mesmo controle, agora em um banco relacional. Os dados sintéticos do capítulo 1 são carregados em tabelas de "staging" (texto cru), limpos para um modelo com tipos, chaves primárias e estrangeiras, e consultados por views que refazem as colunas calculadas do Excel.
+
+| Ordem | Script | O que faz |
+|---|---|---|
+| 1 | `01_criar_banco.sql` | Cria o banco `logistica_reversa` |
+| 2 | `02_tabelas_stg.sql` | Tabelas de staging (cópia fiel dos CSVs) |
+| 3 | `03_carga.sql` | Dados (gerado por `python python\gerar_sql.py`) |
+| 4 | `05_criar_modelo.sql` e `06_carregar_modelo.sql` | Modelo limpo, calendário de dias úteis e limpeza das datas |
+| 5 | `08_parametros.sql` e `09_views_controle.sql` | Parâmetros e views com previsões e status |
+| 6 | `11_qualidade.sql` | As 21 verificações de qualidade |
+| 7 | `13_perguntas_de_negocio.sql` | Ranking de polos, evolução mensal, aging das pendências e concentração dos atrasos |
+
+Os scripts `04`, `07`, `10` e `12` conferem cada etapa com os números esperados.
+
+**Excel, Python e SQL concordam:** as 21 verificações de qualidade dão o mesmo número no Excel e no SQL, e as 13 que o Python mede também batem. A comparação linha a linha das colunas calculadas (2.000 OMs, 8 colunas) é idêntica, com uma exceção explicada: quatro OMs com data de embarque absurda, que o Excel trata como data válida e o SQL trata como dado ausente.
+
+O que as consultas mostram nos dados sintéticos:
+
+- quatro polos entregam 22 pontos ou mais abaixo da média geral;
+- das 43 coletas pendentes, 20 têm mais de 30 dias úteis de atraso;
+- cinco cidades concentram 48,2% das entregas fora do prazo.
+
+![Verificações de qualidade em SQL](docs/imagens/sql_01_qualidade.png)
+
+![Ranking de polos](docs/imagens/sql_02_ranking_polos.png)
+
+![Concentração dos atrasos de entrega](docs/imagens/sql_03_concentracao.png)
+
+![Coletas pendentes mais críticas](docs/imagens/sql_04_pendentes_criticas.png)
+
+Testado no MySQL 8 com o MySQL Workbench.
+
 ## Como reproduzir
 
 Requisitos: Windows, Python 3.14 e Excel 365 desktop (o arquivo usa Power Query e funções recentes).
@@ -145,7 +179,7 @@ O dicionário completo (47 colunas, tabelas, verificações Q01 a Q21 e regras) 
 
 - [x] Capítulo 1: Excel (ENTRADA, CONTROLE, PAINEL, SIMULADOR, QUALIDADE)
 - [x] Gerador de dados sintéticos em Python, com testes
-- [ ] Capítulo 2: SQL (em andamento: modelo de dados pronto)
+- [x] Capítulo 2: SQL
 - [ ] Capítulo 3: Python (ETL, qualidade e estatística)
 - [ ] Capítulo 4: Power BI
 - [ ] Capítulo 5: página web com o painel (GitHub Pages)
