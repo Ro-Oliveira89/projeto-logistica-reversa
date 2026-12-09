@@ -23,3 +23,6 @@ excel/*_completo.xlsx
 excel/*_esqueleto.xlsx
 excel/entrada/
 ~$*
+
+# Resultado do pipeline (gerado por python/executar_pipeline.py)
+data/processed/

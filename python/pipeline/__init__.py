@@ -1,0 +1,1 @@
+"""Pipeline de leitura e limpeza dos dados (capítulo 3)."""
