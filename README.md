@@ -2,7 +2,7 @@
 
 Projeto de portfólio em análise de dados. Um controle de logística reversa, construído primeiro em Excel e refeito em seguida com SQL, Python, Power BI e uma página web. **Todos os dados são sintéticos.**
 
-> **Status:** capítulos 1 (Excel) e 2 (SQL) concluídos. Os capítulos 3 a 5 estão em andamento.
+> **Status:** capítulos 1 (Excel), 2 (SQL) e 3 (Python) concluídos. Os capítulos 4 e 5 estão em andamento.
 
 ## O problema
 
@@ -133,6 +133,44 @@ O que as consultas mostram nos dados sintéticos:
 
 Testado no MySQL 8 com o MySQL Workbench.
 
+## Capítulo 3: Python (pandas)
+
+O mesmo controle, agora como pipeline de código: ler, limpar, calcular, verificar e analisar, tudo com testes automáticos.
+
+| Etapa | Arquivos | O que faz |
+|---|---|---|
+| Ler e limpar | `pipeline/leitura.py`, `pipeline/limpeza.py` | Lê os CSVs como texto e converte tipos com as mesmas regras do SQL: data fora da janela de anos ou em texto vira "ausente" |
+| Calcular | `pipeline/apoio.py`, `pipeline/calculos.py`, `pipeline/indicadores.py` | Previsões de coleta e entrega (com calendário de dias úteis), status e os indicadores do painel |
+| Verificar | `pipeline/qualidade.py` | As 21 verificações de qualidade (Q01 a Q21), com o legado conhecido |
+| Analisar | `pipeline/estatistica.py`, `gerar_graficos.py` | Distribuição do tempo em trânsito, intervalos de confiança, testes entre polos e cobertura por mês |
+
+Para rodar, com o ambiente ativo:
+
+```
+python python\executar_pipeline.py
+python python\executar_calculos.py
+python python\executar_qualidade.py
+python python\executar_estatistica.py
+python python\gerar_graficos.py
+```
+
+**Excel, SQL e Python concordam:** as 21 verificações de qualidade dão o mesmo número nas três ferramentas, e a limpeza e os cálculos em Python são idênticos às tabelas e views do SQL (2.000 OMs, zero diferenças).
+
+![Excel, SQL e Python](docs/imagens/py_04_excel_sql_python.png)
+
+Os testes criam problemas de propósito (uma coleta antes da solicitação, uma OM duplicada, uma cidade inexistente) e conferem que a verificação certa dispara. Ao todo, 96 testes automáticos.
+
+### O que a estatística mostra nos dados sintéticos
+
+- O tempo em trânsito típico é de 8 dias úteis; 9 em cada 10 OMs chegam em até 13.
+- Quatro polos entregam pior que os demais e quatro entregam melhor, com significância estatística (teste exato de Fisher, com correção de Holm para vários testes). O pior, o POLO_12, tem 25,8% de entrega no prazo (intervalo de confiança de 95%: de 20,5% a 31,9%), e quando atrasa, atrasa mais: mediana de 5 dias úteis contra 2 nos demais.
+- A melhora aparente de setembro (81,4%) não é comparável: só 43,4% das OMs do mês já têm entrega registrada, e as que já terminaram são as rápidas.
+- "Sem diferença comprovada" não significa "igual": polos com poucas entregas, como o POLO_05 (23 entregas avaliadas), têm intervalos largos demais para concluir.
+
+![Entrega no prazo por polo](docs/imagens/py_02_polos_intervalos.png)
+
+![Cobertura mensal](docs/imagens/py_03_cobertura_mensal.png)
+
 ## Como reproduzir
 
 Requisitos: Windows, Python 3.14 e Excel 365 desktop (o arquivo usa Power Query e funções recentes).
@@ -150,7 +188,7 @@ pytest
 
 - `gerar_dados.py` cria os CSVs em `data/synthetic`.
 - `montar_excel.py` cria um **esqueleto** do Excel (tabelas e fórmulas) e o relatório de exemplo. O arquivo final em `excel/Controle_Reversa_Portfolio.xlsx` recebeu, à mão, o Power Query, as tabelas dinâmicas, o painel e a proteção.
-- O `pytest` roda 49 testes. Rodar o gerador de novo produz arquivos idênticos.
+- O `pytest` roda 96 testes. Rodar o gerador de novo produz arquivos idênticos.
 
 Para atualizar a aba ENTRADA no seu computador, ajuste o caminho da célula K7 para o arquivo `relatorio_cliente.xlsx` (um exemplo está em `data/synthetic/relatorio_cliente_exemplo.xlsx`). A senha das proteções de planilha é `portfolio`.
 
@@ -180,7 +218,7 @@ O dicionário completo (47 colunas, tabelas, verificações Q01 a Q21 e regras) 
 - [x] Capítulo 1: Excel (ENTRADA, CONTROLE, PAINEL, SIMULADOR, QUALIDADE)
 - [x] Gerador de dados sintéticos em Python, com testes
 - [x] Capítulo 2: SQL
-- [ ] Capítulo 3: Python (ETL, qualidade e estatística)
+- [x] Capítulo 3: Python (ETL, qualidade e estatística)
 - [ ] Capítulo 4: Power BI
 - [ ] Capítulo 5: página web com o painel (GitHub Pages)
 
