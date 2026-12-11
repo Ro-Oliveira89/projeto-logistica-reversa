@@ -26,3 +26,6 @@ excel/entrada/
 
 # Resultado do pipeline (gerado por python/executar_pipeline.py)
 data/processed/
+
+# Arquivo de trabalho do Power BI (guarda o caminho do meu computador)
+powerbi/*_trabalho.pbix
