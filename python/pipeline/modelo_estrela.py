@@ -74,3 +74,14 @@ def exportar_modelo(pasta_saida: Path, tabelas: dict[str, pd.DataFrame]) -> dict
     for nome, tabela in tabelas.items():
         tabela.to_csv(pasta_saida / f"{nome}.csv", index=False, encoding="utf-8", date_format="%Y-%m-%d")
     return {nome: len(tabela) for nome, tabela in tabelas.items()}
+
+
+
+def adicionar_prazo_especial(fato: pd.DataFrame, apoio: dict) -> pd.DataFrame:
+    """Marca as OMs de cidades com prazo de coleta especial. No simulador, essas cidades mantêm o próprio prazo."""
+    especial = fato["chave_cidade"].isin(set(apoio["prazos_especiais"]["chave"]))
+    resultado = fato.copy()
+    resultado["prazo_especial"] = np.where(especial, "Sim", "Não")
+    colunas = list(fato.columns)
+    posicao = colunas.index("previsao_manual") + 1
+    return resultado[colunas[:posicao] + ["prazo_especial"] + colunas[posicao:]]

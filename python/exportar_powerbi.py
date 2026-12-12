@@ -4,8 +4,8 @@ from pipeline.apoio import ler_apoio
 from pipeline.calculos import calcular_controle
 from pipeline.leitura import ler_controle, ler_csv_como_texto
 from pipeline.limpeza import limpar_controle
-from pipeline.modelo_estrela import (exportar_modelo, montar_dim_calendario, montar_dim_cidade, montar_dim_ocorrencia,
-                                     montar_dim_polo, montar_fato)
+from pipeline.modelo_estrela import (adicionar_prazo_especial, exportar_modelo, montar_dim_calendario, montar_dim_cidade,
+                                     montar_dim_ocorrencia, montar_dim_polo, montar_fato)
 
 
 def main() -> None:
@@ -18,7 +18,7 @@ def main() -> None:
     dim_calendario = montar_dim_calendario(ler_csv_como_texto(pasta / "feriados.csv"))
     dim_cidade = montar_dim_cidade(apoio)
     tabelas = {
-        "fato_om": montar_fato(controle, limpo, dim_calendario),
+        "fato_om": adicionar_prazo_especial(montar_fato(controle, limpo, dim_calendario), apoio),
         "dim_calendario": dim_calendario,
         "dim_cidade": dim_cidade,
         "dim_polo": montar_dim_polo(dim_cidade, controle),
