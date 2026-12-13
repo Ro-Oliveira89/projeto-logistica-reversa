@@ -1,0 +1,22 @@
+codigo,verificacao,oms_afetadas,legado_conhecido,situacao,cor_situacao
+Q01,"DATA SOLICITAÇÃO vazia, em texto ou fora de 2025 a 2027",0,0,OK,#C6EFCE
+Q02,DATA DISP COLETA em texto ou fora de 2025 a 2027,0,0,OK,#C6EFCE
+Q03,DATA DO EMBARQUE em texto ou fora de 2026 a 2027,5,5,LEGADO,#FFEB9C
+Q04,DATA EFETIVA DA COLETA ou DA ENTREGA em texto ou fora de 2026 a 2027,0,0,OK,#C6EFCE
+Q05,Coleta efetiva anterior à solicitação,66,66,LEGADO,#FFEB9C
+Q06,Embarque anterior à coleta efetiva,3,3,LEGADO,#FFEB9C
+Q07,Entrega anterior ao embarque,5,5,LEGADO,#FFEB9C
+Q08,Entrega anterior à solicitação,2,2,LEGADO,#FFEB9C
+Q09,Entrega registrada sem data de embarque,88,88,LEGADO,#FFEB9C
+Q10,Disponibilização posterior à solicitação,7,7,LEGADO,#FFEB9C
+Q11,UF ou ORIGEM com espaço sobrando,24,24,LEGADO,#FFEB9C
+Q12,OM duplicada,0,0,OK,#C6EFCE
+Q13,OM sem prazo no LEADTIME,4,4,LEGADO,#FFEB9C
+Q14,OM de cidade que não está nos polos (SIGLA pendente),0,0,OK,#C6EFCE
+Q15,QTD vazia,11,11,LEGADO,#FFEB9C
+Q16,QTD igual a zero,422,422,LEGADO,#FFEB9C
+Q17,Entrega registrada com DACTE vazio,21,21,LEGADO,#FFEB9C
+Q18,Cidade fora da base de municípios e sem exceção documentada,0,0,OK,#C6EFCE
+Q19,OCORRÊNCIA fora da lista (grafia),0,0,OK,#C6EFCE
+Q20,Linhas do arquivo que não chegaram ao modelo limpo (integridade da carga),0,0,OK,#C6EFCE
+Q21,Fórmula sobrescrita por valor digitado (não se aplica fora do Excel),0,0,OK,#C6EFCE
