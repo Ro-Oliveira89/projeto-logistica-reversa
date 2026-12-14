@@ -2,7 +2,8 @@
 
 Projeto de portfólio em análise de dados. Um controle de logística reversa, construído primeiro em Excel e refeito em seguida com SQL, Python, Power BI e uma página web. **Todos os dados são sintéticos.**
 
-> **Status:** capítulos 1 (Excel), 2 (SQL) e 3 (Python) concluídos. Os capítulos 4 e 5 estão em andamento.
+> **Status:** capítulos 1 (Excel), 2 (SQL), 3 (Python) e 4 (Power BI) concluídos. O capítulo 5 está em andamento.
+
 
 ## O problema
 
@@ -160,6 +161,38 @@ python python\gerar_graficos.py
 
 Os testes criam problemas de propósito (uma coleta antes da solicitação, uma OM duplicada, uma cidade inexistente) e conferem que a verificação certa dispara. Ao todo, 96 testes automáticos.
 
+## Capítulo 4: Power BI
+
+O mesmo controle em um relatório interativo, construído sobre um **modelo estrela**: uma tabela de fatos (as OMs) ligada por chaves a quatro dimensões (calendário, cidade, polo e ocorrência). Os dados saem do pipeline em Python (`python/exportar_powerbi.py`).
+
+| Página | O que mostra |
+|---|---|
+| Visão geral | Cartões do painel, entrega no prazo e cobertura por mês, entrega no prazo por polo |
+| Polos e cidades | Tabela por polo e as 10 cidades com mais entregas fora do prazo |
+| Qualidade | As 21 verificações de qualidade, coloridas por situação |
+| Simulador | Dois controles ("e se o prazo de coleta mudasse?" e "e se a entrega ganhasse dias?") que recalculam o painel na hora |
+
+![Visão geral](docs/imagens/pb_01_visao_geral.png)
+
+![Simulador](docs/imagens/pb_04_simulador.png)
+
+**As medidas (DAX):** 31 medidas em uma tabela própria, com `CALCULATE`, `DIVIDE`, `DATEADD`, `SUMX` e variáveis. Os cartões do relatório dão os mesmos números do Excel, do SQL e do Python (2.000 OMs, 87,7% de coletas e 64,0% de entregas no prazo).
+
+**O simulador** usa parâmetros hipotéticos e duas colunas do modelo, `dias_uteis_ate_coleta` e `dias_uteis_ate_entrega`, que reproduzem os status originais sem nenhuma exceção. Com prazo de coleta 3 e acréscimo de entrega 2, o relatório mostra o mesmo resultado que a aba SIMULADOR do Excel: coletas no prazo de 92,1% (79 coletas a mais) e entregas de 79,9% (276 entregas a mais).
+
+![Efeito do prazo por polo](docs/imagens/py_05_acrescimo_por_polo.png)
+
+O POLO_12, o pior polo, precisaria de **5 dias úteis a mais** só para alcançar a média atual: o problema dele não é prazo apertado.
+
+### Como abrir o relatório
+
+O arquivo `powerbi/Controle_Reversa.pbix` lê os CSV de uma pasta chamada `C:\dados_logistica`. Duas opções:
+
+1. Crie um atalho de pasta e abra o arquivo: `cmd /c mklink /J C:\dados_logistica "CAMINHO\do\repositorio\data\powerbi"`.
+2. Ou, no Power BI Desktop, abra **Transformar dados > Gerenciar parâmetros** e troque o valor de `CaminhoDados` pela pasta `data/powerbi` do seu computador.
+
+Os dados já estão dentro do arquivo: dá para abrir e navegar sem atualizar.
+
 ### O que a estatística mostra nos dados sintéticos
 
 - O tempo em trânsito típico é de 8 dias úteis; 9 em cada 10 OMs chegam em até 13.
@@ -188,7 +221,7 @@ pytest
 
 - `gerar_dados.py` cria os CSVs em `data/synthetic`.
 - `montar_excel.py` cria um **esqueleto** do Excel (tabelas e fórmulas) e o relatório de exemplo. O arquivo final em `excel/Controle_Reversa_Portfolio.xlsx` recebeu, à mão, o Power Query, as tabelas dinâmicas, o painel e a proteção.
-- O `pytest` roda 96 testes. Rodar o gerador de novo produz arquivos idênticos.
+- O pytest roda 117 testes. Rodar o gerador de novo produz arquivos idênticos.
 
 Para atualizar a aba ENTRADA no seu computador, ajuste o caminho da célula K7 para o arquivo `relatorio_cliente.xlsx` (um exemplo está em `data/synthetic/relatorio_cliente_exemplo.xlsx`). A senha das proteções de planilha é `portfolio`.
 
@@ -219,7 +252,7 @@ O dicionário completo (47 colunas, tabelas, verificações Q01 a Q21 e regras) 
 - [x] Gerador de dados sintéticos em Python, com testes
 - [x] Capítulo 2: SQL
 - [x] Capítulo 3: Python (ETL, qualidade e estatística)
-- [ ] Capítulo 4: Power BI
+- [x] Capítulo 4: Power BI
 - [ ] Capítulo 5: página web com o painel (GitHub Pages)
 
 ## Autor
