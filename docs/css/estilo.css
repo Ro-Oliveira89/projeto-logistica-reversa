@@ -1,0 +1,84 @@
+/* Paleta do projeto (a mesma do Excel e do Power BI) */
+:root {
+  --azul: #1F3864;
+  --laranja: #ED7D31;
+  --cinza: #595959;
+  --cinza-claro: #D9D9D9;
+  --fundo: #F4F6FA;
+  --branco: #FFFFFF;
+  --verde: #2E7D32;
+  --vermelho: #C00000;
+  --raio: 8px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--azul);
+  background: var(--fundo);
+  line-height: 1.5;
+}
+
+/* Cabeçalho */
+.topo {
+  background: var(--azul);
+  color: var(--branco);
+  border-top: 6px solid var(--laranja);
+}
+.topo__conteudo { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+.topo__titulo { margin: 0; font-size: 1.75rem; font-weight: 600; }
+.topo__subtitulo { margin: 4px 0 0; font-size: 0.95rem; color: #DDEBF7; }
+
+/* Conteúdo */
+.conteudo { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.secao__titulo { margin: 0 0 12px; font-size: 1.15rem; font-weight: 600; }
+
+/* Cartões: 2 colunas no celular, 4 no computador */
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .cartoes { grid-template-columns: repeat(4, 1fr); }
+}
+.cartao {
+  background: var(--branco);
+  border: 1px solid var(--cinza-claro);
+  border-top: 4px solid var(--azul);
+  border-radius: var(--raio);
+  padding: 14px 16px;
+}
+.cartao--destaque { border-top-color: var(--laranja); }
+.cartao__rotulo { margin: 0; font-size: 0.85rem; color: var(--cinza); }
+.cartao__valor { margin: 4px 0 0; font-size: 2rem; font-weight: 600; line-height: 1.15; }
+.cartao__dica { margin: 6px 0 0; font-size: 0.78rem; color: var(--cinza); }
+
+/* Conferência dos números (aparece com ?conferir no final do endereço) */
+.conferencia { margin-top: 28px; }
+.conferencia__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.conferencia__lista li {
+  background: var(--branco); border: 1px solid var(--cinza-claro); border-radius: var(--raio);
+  padding: 8px 12px; font-size: 0.9rem;
+}
+.ok { color: var(--verde); font-weight: 600; }
+.falhou { color: var(--vermelho); font-weight: 600; }
+
+.erro {
+  background: #FFC7CE; border: 1px solid var(--vermelho); border-radius: var(--raio);
+  padding: 12px 16px; color: #7A0000;
+}
+
+/* Rodapé */
+.rodape { max-width: 1200px; margin: 24px auto 0; padding: 16px 24px 32px; font-size: 0.85rem; color: var(--cinza); }
+.rodape a { color: var(--azul); }
+
+/* Foco visível para quem navega pelo teclado */
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .topo__titulo { font-size: 1.4rem; }
+  .cartao__valor { font-size: 1.7rem; }
+}

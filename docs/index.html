@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logística reversa: painel interativo</title>
+  <meta name="description" content="Painel interativo de logística reversa com dados sintéticos: prazos de coleta e entrega, polos e qualidade dos dados.">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo__conteudo">
+      <h1 class="topo__titulo">Logística reversa</h1>
+      <p id="subtitulo" class="topo__subtitulo">Carregando os dados…</p>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section aria-labelledby="titulo-visao-geral">
+      <h2 id="titulo-visao-geral" class="secao__titulo">Visão geral</h2>
+      <div id="cartoes" class="cartoes"></div>
+    </section>
+    <section id="conferencia" class="conferencia" aria-labelledby="titulo-conferencia" hidden>
+      <h2 id="titulo-conferencia" class="secao__titulo">Conferência dos números</h2>
+      <ul id="lista-conferencia" class="conferencia__lista"></ul>
+    </section>
+    <p id="erro" class="erro" role="alert" hidden></p>
+  </main>
+
+  <footer class="rodape">
+    <p>Dados 100% sintéticos, gerados por script. O projeto completo (Excel, SQL, Python, Power BI e esta página) está em
+      <a href="https://github.com/Ro-Oliveira89/projeto-logistica-reversa">github.com/Ro-Oliveira89/projeto-logistica-reversa</a>.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
