@@ -6,6 +6,7 @@
   <title>Logística reversa: painel interativo</title>
   <meta name="description" content="Painel interativo de logística reversa com dados sintéticos: prazos de coleta e entrega, polos e qualidade dos dados.">
   <link rel="stylesheet" href="css/estilo.css">
+  <script src="js/vendor/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topo">
@@ -16,10 +17,52 @@
   </header>
 
   <main class="conteudo">
+    <section class="filtros" aria-labelledby="titulo-filtros">
+      <h2 id="titulo-filtros" class="visualmente-oculto">Filtros</h2>
+      <div class="filtro">
+        <label for="filtro-uf">UF</label>
+        <select id="filtro-uf"></select>
+      </div>
+      <div class="filtro">
+        <label for="filtro-polo">Polo</label>
+        <select id="filtro-polo"></select>
+      </div>
+      <div class="filtro">
+        <label for="filtro-mes">Mês da solicitação</label>
+        <select id="filtro-mes"></select>
+      </div>
+      <button id="limpar-filtros" class="botao" type="button">Limpar filtros</button>
+    </section>
+    <p id="resumo-filtros" class="resumo-filtros" aria-live="polite"></p>
+
     <section aria-labelledby="titulo-visao-geral">
       <h2 id="titulo-visao-geral" class="secao__titulo">Visão geral</h2>
       <div id="cartoes" class="cartoes"></div>
     </section>
+
+    <section aria-labelledby="titulo-graficos">
+      <h2 id="titulo-graficos" class="secao__titulo">Prazos por mês, polo e cidade</h2>
+      <p class="dica">Clique em uma barra para filtrar. Clique de novo para tirar o filtro.</p>
+      <p id="vazio" class="vazio" hidden>Nenhuma OM com esses filtros. Use "Limpar filtros" para voltar.</p>
+      <div id="graficos" class="graficos">
+        <figure class="grafico-caixa">
+          <figcaption class="grafico-caixa__titulo">Entrega no prazo e cobertura por mês</figcaption>
+          <div class="grafico"><canvas id="grafico-mes" role="img" aria-label="Gráfico de entrega no prazo por mês"></canvas></div>
+          <p class="nota">As barras mostram quantas OMs do mês já têm entrega registrada; a linha, quantas entregas ficaram no prazo. Mês recente com barra baixa ainda não pode ser comparado com os outros.</p>
+        </figure>
+        <figure class="grafico-caixa">
+          <figcaption class="grafico-caixa__titulo">Entrega no prazo por polo</figcaption>
+          <div class="grafico"><canvas id="grafico-polos" role="img" aria-label="Gráfico de entrega no prazo por polo"></canvas></div>
+          <p class="nota">Laranja: abaixo da média do conjunto filtrado. A linha tracejada marca a média.</p>
+        </figure>
+        <figure class="grafico-caixa grafico-caixa--largo">
+          <figcaption class="grafico-caixa__titulo">As 10 cidades com mais entregas fora do prazo</figcaption>
+          <div class="grafico grafico--alto"><canvas id="grafico-cidades" role="img" aria-label="Gráfico das cidades com mais entregas fora do prazo"></canvas></div>
+          <p id="nota-cidades" class="nota"></p>
+        </figure>
+      </div>
+    </section>
+
     <section id="conferencia" class="conferencia" aria-labelledby="titulo-conferencia" hidden>
       <h2 id="titulo-conferencia" class="secao__titulo">Conferência dos números</h2>
       <ul id="lista-conferencia" class="conferencia__lista"></ul>

@@ -27,6 +27,8 @@ export function taxaNoPrazo(oms, campo, noPrazo, foraDoPrazo) {
   return avaliadas.filter((om) => om[campo] === noPrazo).length / avaliadas.length;
 }
 
+const taxaDeColeta = (oms) => taxaNoPrazo(oms, "status_coleta", STATUS.coletaNoPrazo, STATUS.coletaForaDoPrazo);
+const taxaDeEntrega = (oms) => taxaNoPrazo(oms, "status_entrega", STATUS.entregaNoPrazo, STATUS.entregaForaDoPrazo);
 const contar = (oms, campo, valor) => oms.filter((om) => om[campo] === valor).length;
 
 export function indicadores(oms) {
@@ -35,12 +37,66 @@ export function indicadores(oms) {
   return {
     oms: oms.length,
     pos: oms.reduce((soma, om) => soma + (om.qtd ?? 0), 0),
-    pctColeta: taxaNoPrazo(oms, "status_coleta", STATUS.coletaNoPrazo, STATUS.coletaForaDoPrazo),
-    pctEntrega: taxaNoPrazo(oms, "status_entrega", STATUS.entregaNoPrazo, STATUS.entregaForaDoPrazo),
+    pctColeta: taxaDeColeta(oms),
+    pctEntrega: taxaDeEntrega(oms),
     coletasPendentes: contar(oms, "status_coleta", STATUS.coletaPendente),
     entregasPendentes: contar(oms, "status_entrega", STATUS.entregaPendente),
     semPrevisao: contar(oms, "status_entrega", STATUS.semPrevisao),
     tempoMediano: percentil(tempos, 0.5),
     tempoP90: percentil(tempos, 0.9),
   };
+}
+
+// ---- Filtros e agrupamentos (usados pelos filtros e pelos gráficos) ----
+
+// Mantém só as OMs que combinam com os filtros preenchidos ("" = sem filtro).
+export function filtrar(oms, { uf = "", polo = "", mes = "" } = {}) {
+  return oms.filter((om) => (!uf || om.uf === uf) && (!polo || om.polo === polo) && (!mes || om.ano_mes === mes));
+}
+
+export function valoresUnicos(oms, campo) {
+  return [...new Set(oms.map((om) => om[campo]))].sort();
+}
+
+function agrupar(oms, campo) {
+  const grupos = new Map();
+  for (const om of oms) {
+    if (!grupos.has(om[campo])) grupos.set(om[campo], []);
+    grupos.get(om[campo]).push(om);
+  }
+  return grupos;
+}
+
+// Por mês de solicitação: entrega no prazo e % das OMs que já têm entrega registrada (a cobertura).
+export function porMes(oms) {
+  return [...agrupar(oms, "ano_mes")]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([mes, grupo]) => ({
+      mes,
+      oms: grupo.length,
+      pctEntrega: taxaDeEntrega(grupo),
+      pctCobertura: grupo.filter((om) => om.dias_uteis_ate_entrega !== null).length / grupo.length,
+    }));
+}
+
+// Por polo, do pior para o melhor na entrega no prazo.
+export function porPolo(oms) {
+  return [...agrupar(oms, "polo")]
+    .map(([polo, grupo]) => ({ polo, oms: grupo.length, pctColeta: taxaDeColeta(grupo), pctEntrega: taxaDeEntrega(grupo) }))
+    .sort((a, b) => (a.pctEntrega ?? 2) - (b.pctEntrega ?? 2) || a.polo.localeCompare(b.polo));
+}
+
+// As cidades com mais entregas fora do prazo (empates desfeitos pela ordem alfabética, como no SQL).
+export function cidadesComMaisAtrasos(oms, limite = 10) {
+  const contagem = new Map();
+  for (const om of oms) {
+    if (om.status_entrega !== STATUS.entregaForaDoPrazo) continue;
+    const nome = `${om.cidade} (${om.uf})`;
+    contagem.set(nome, (contagem.get(nome) ?? 0) + 1);
+  }
+  const total = [...contagem.values()].reduce((soma, n) => soma + n, 0);
+  const lista = [...contagem]
+    .map(([cidade, atrasos]) => ({ cidade, atrasos }))
+    .sort((a, b) => b.atrasos - a.atrasos || a.cidade.localeCompare(b.cidade));
+  return { total, cidades: lista.slice(0, limite) };
 }
