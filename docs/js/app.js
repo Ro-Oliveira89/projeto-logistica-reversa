@@ -1,15 +1,18 @@
 import { carregarDados } from "./dados.js";
 import { cidadesComMaisAtrasos, filtrar, indicadores, porMes, porPolo, valoresUnicos } from "./calculos.js";
 import { conferir } from "./conferir.js";
-import { formatarData, formatarInteiro, formatarMes, formatarMesCurto, formatarPercentual, formatarPercentualCurto } from "./formatos.js";
+import { curvaPorAcrescimo, primeiroAcrescimoQueAlcanca, simularColeta, simularEntrega } from "./simulador.js";
+import { formatarData, formatarInteiro, formatarMes, formatarMesCurto, formatarPercentual, formatarPercentualCurto, formatarPontos } from "./formatos.js";
 
 const AZUL = "#1F3864";
 const LARANJA = "#ED7D31";
 const CINZA = "#A6A6A6";
+const VERMELHO = "#C00000";
 const FAIXA_FRACA = 0.35; // transparência das barras que não estão selecionadas
 
 const estado = { uf: "", polo: "", mes: "" }; // os filtros que estão ativos
 let todasAsOms = [];
+const simulador = { prazo: 2, acrescimo: 0 }; // os valores dos dois controles deslizantes
 const graficos = {};
 
 // ---------- Cartões ----------
@@ -26,8 +29,8 @@ function montarCartoes(ind) {
   ];
 }
 
-function desenharCartoes(cartoes) {
-  const area = document.getElementById("cartoes");
+function desenharCartoes(cartoes, idDaArea = "cartoes") {
+  const area = document.getElementById(idDaArea);
   area.innerHTML = "";
   for (const c of cartoes) {
     const cartao = document.createElement("article");
@@ -78,6 +81,35 @@ const linhaDeReferencia = {
     ctx.fillStyle = LARANJA;
     ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(opcoes.rotulo, x + 6, chartArea.top + 12);
+    ctx.restore();
+  },
+};
+
+// Plugin do gráfico da curva: linha horizontal (média atual) e linha vertical (acréscimo escolhido).
+const marcadoresDoSimulador = {
+  id: "marcadoresDoSimulador",
+  afterDatasetsDraw(grafico, _argumentos, opcoes) {
+    const { ctx, chartArea, scales } = grafico;
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+    if (opcoes.media !== null && opcoes.media !== undefined) {
+      const y = scales.y.getPixelForValue(opcoes.media);
+      ctx.strokeStyle = LARANJA;
+      ctx.fillStyle = LARANJA;
+      ctx.beginPath(); ctx.moveTo(chartArea.left, y); ctx.lineTo(chartArea.right, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(`Média atual: ${formatarPercentual(opcoes.media)}`, chartArea.right - 4, y - 5);
+    }
+    if (opcoes.acrescimo !== undefined) {
+      const x = scales.x.getPixelForValue(opcoes.acrescimo);
+      ctx.strokeStyle = "#595959";
+      ctx.fillStyle = "#595959";
+      ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke();
+      ctx.textAlign = "left";
+      ctx.fillText(`Cenário: +${opcoes.acrescimo}`, x + 5, chartArea.top + 12);
+    }
     ctx.restore();
   },
 };
@@ -156,6 +188,53 @@ function criarGraficos() {
     },
     plugins: [rotulosNasBarras],
   });
+
+  graficos.simPolos = new Chart(document.getElementById("grafico-simulador-polos"), {
+    type: "bar",
+    data: {
+      labels: [],
+      datasets: [
+        { label: "Atual", data: [], backgroundColor: CINZA, borderRadius: 3 },
+        { label: "Cenário", data: [], backgroundColor: LARANJA, borderRadius: 3 },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: { duration: 250 },
+      scales: { y: eixoPercentual, x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 60, minRotation: 45 } } },
+      plugins: {
+        legend: { position: "bottom" },
+        tooltip: { callbacks: { label: (item) => ` ${item.dataset.label}: ${formatarPercentual(item.raw)}` } },
+      },
+    },
+  });
+
+  graficos.curva = new Chart(document.getElementById("grafico-curva"), {
+    type: "line",
+    data: {
+      labels: Array.from({ length: 11 }, (_, i) => String(i)),
+      datasets: [
+        { label: "Todos os polos", data: [], borderColor: CINZA, backgroundColor: CINZA, borderWidth: 3, pointRadius: 3, tension: 0.2 },
+        { label: "Pior polo", data: [], borderColor: VERMELHO, backgroundColor: VERMELHO, borderWidth: 3, pointRadius: 3, tension: 0.2 },
+        { label: "Melhor polo", data: [], borderColor: AZUL, backgroundColor: AZUL, borderWidth: 3, pointRadius: 3, tension: 0.2 },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: { duration: 250 },
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: { ...eixoPercentual, min: 0, max: 1 },
+        x: { title: { display: true, text: "Acréscimo no prazo de entrega (dias úteis)" }, grid: { display: false } },
+      },
+      plugins: {
+        legend: { position: "bottom" },
+        tooltip: { callbacks: { title: (itens) => `Acréscimo de ${itens[0].label} dia(s) útil(eis)`, label: (item) => ` ${item.dataset.label}: ${formatarPercentual(item.raw)}` } },
+        marcadoresDoSimulador: {},
+      },
+    },
+    plugins: [marcadoresDoSimulador],
+  });
 }
 
 // Bolinhas e barras do item selecionado ficam fortes; as outras, apagadas.
@@ -211,6 +290,81 @@ function atualizarGraficoCidades(oms) {
     cidades.length ? `As 10 cidades com mais entregas fora do prazo. A primeira é ${cidades[0].cidade}, com ${cidades[0].atrasos}.` : "Sem dados");
 }
 
+// ---------- Simulador ----------
+function montarCartoesDoSimulador(filtradas) {
+  const atual = indicadores(filtradas);
+  const coleta = simularColeta(filtradas, simulador.prazo);
+  const entrega = simularEntrega(filtradas, simulador.acrescimo);
+  const variacao = (cenario, base) => (cenario === null || base === null ? null : (cenario - base) * 100);
+  return [
+    { rotulo: "Coletas no prazo (atual)", valor: formatarPercentual(atual.pctColeta), dica: "situação de hoje" },
+    { rotulo: "Coletas no prazo (cenário)", valor: formatarPercentual(coleta.pct), dica: `com prazo de ${simulador.prazo} dia(s) útil(eis)`, destaque: true },
+    { rotulo: "Variação da coleta", valor: formatarPontos(variacao(coleta.pct, atual.pctColeta)), dica: "cenário menos atual" },
+    { rotulo: "Coletas que passam a ficar no prazo", valor: formatarInteiro(coleta.ganhas), dica: "estavam fora do prazo" },
+    { rotulo: "Entregas no prazo (atual)", valor: formatarPercentual(atual.pctEntrega), dica: "situação de hoje" },
+    { rotulo: "Entregas no prazo (cenário)", valor: formatarPercentual(entrega.pct), dica: `com +${simulador.acrescimo} dia(s) útil(eis)`, destaque: true },
+    { rotulo: "Variação da entrega", valor: formatarPontos(variacao(entrega.pct, atual.pctEntrega)), dica: "cenário menos atual" },
+    { rotulo: "Entregas que passam a ficar no prazo", valor: formatarInteiro(entrega.ganhas), dica: "estavam fora do prazo" },
+  ];
+}
+
+function atualizarSimulador() {
+  if (todasAsOms.length === 0) return;
+  const filtradas = filtrar(todasAsOms, estado);
+  const semPolo = filtrar(todasAsOms, { ...estado, polo: "" }); // os gráficos mostram todos os polos
+  document.getElementById("saida-prazo").textContent = simulador.prazo;
+  document.getElementById("saida-acrescimo").textContent = simulador.acrescimo;
+  desenharCartoes(montarCartoesDoSimulador(filtradas), "cartoes-simulador");
+
+  const polos = porPolo(semPolo);
+  const g = graficos.simPolos;
+  g.data.labels = polos.map((p) => p.polo);
+  g.data.datasets[0].data = polos.map((p) => p.pctEntrega);
+  g.data.datasets[1].data = polos.map((p) => simularEntrega(filtrar(semPolo, { polo: p.polo }), simulador.acrescimo).pct);
+  g.update();
+
+  const mediaAtual = indicadores(semPolo).pctEntrega;
+  const curva = graficos.curva;
+  const pior = polos[0];
+  const melhor = polos[polos.length - 1];
+  const umSoPolo = polos.length < 2;
+  const curvaDo = (polo) => curvaPorAcrescimo(filtrar(semPolo, { polo }));
+  curva.data.datasets[0].data = curvaPorAcrescimo(semPolo);
+  curva.data.datasets[1].data = pior ? curvaDo(pior.polo) : [];
+  curva.data.datasets[1].label = pior ? `Pior polo (${pior.polo})` : "Pior polo";
+  curva.data.datasets[2].data = melhor && !umSoPolo ? curvaDo(melhor.polo) : [];
+  curva.data.datasets[2].label = melhor ? `Melhor polo (${melhor.polo})` : "Melhor polo";
+  curva.options.plugins.marcadoresDoSimulador = { media: mediaAtual, acrescimo: simulador.acrescimo };
+  curva.update();
+
+  let nota = "";
+  if (pior && mediaAtual !== null) {
+    const alcance = primeiroAcrescimoQueAlcanca(curvaDo(pior.polo), mediaAtual);
+    const quando = alcance === null ? "não alcança a média atual nem com +10 dias úteis"
+      : alcance === 0 ? "já está na média atual"
+      : `só alcança a média atual (${formatarPercentual(mediaAtual)}) com +${alcance} ${alcance === 1 ? "dia útil" : "dias úteis"}`;
+    nota = `O pior polo (${pior.polo}) está em ${formatarPercentual(pior.pctEntrega)} e ${quando}.`;
+  }
+  document.getElementById("nota-curva").textContent = nota;
+  document.getElementById("grafico-curva").setAttribute("aria-label", `Entrega no prazo conforme o acréscimo de 0 a 10 dias úteis. ${nota}`);
+  document.getElementById("grafico-simulador-polos").setAttribute("aria-label",
+    `Entrega no prazo por polo, atual e no cenário com acréscimo de ${simulador.acrescimo} dia(s) útil(eis) e prazo de coleta de ${simulador.prazo}.`);
+}
+
+function ligarSimulador() {
+  const prazo = document.getElementById("prazo-coleta");
+  const acrescimo = document.getElementById("acrescimo-entrega");
+  prazo.addEventListener("input", () => { simulador.prazo = Number(prazo.value); atualizarSimulador(); });
+  acrescimo.addEventListener("input", () => { simulador.acrescimo = Number(acrescimo.value); atualizarSimulador(); });
+  document.getElementById("restaurar-simulador").addEventListener("click", () => {
+    simulador.prazo = 2;
+    simulador.acrescimo = 0;
+    prazo.value = "2";
+    acrescimo.value = "0";
+    atualizarSimulador();
+  });
+}
+
 // ---------- Filtros ----------
 function preencherSelect(id, rotuloTodos, valores, formatar = (v) => v) {
   const select = document.getElementById(id);
@@ -244,6 +398,7 @@ function atualizar() {
   atualizarGraficoMes(filtrar(todasAsOms, { ...estado, mes: "" }));
   atualizarGraficoPolos(filtrar(todasAsOms, { ...estado, polo: "" }));
   atualizarGraficoCidades(filtradas);
+  atualizarSimulador();
 }
 
 function ligarFiltros() {
@@ -283,6 +438,7 @@ async function iniciar() {
     preencherSelect("filtro-polo", "Todos os polos", valoresUnicos(oms, "polo"));
     preencherSelect("filtro-mes", "Todos os meses", valoresUnicos(oms, "ano_mes"), formatarMes);
     ligarFiltros();
+    ligarSimulador();
     criarGraficos();
     atualizar();
     if (new URLSearchParams(window.location.search).has("conferir")) desenharConferencia(conferir(oms));

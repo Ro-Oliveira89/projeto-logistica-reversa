@@ -63,6 +63,37 @@
       </div>
     </section>
 
+
+    <section class="simulador" aria-labelledby="titulo-simulador">
+      <h2 id="titulo-simulador" class="secao__titulo">Simulador de prazos</h2>
+      <p class="dica">E se o prazo mudasse? Mexa nos controles e veja o efeito. O simulador respeita os filtros acima. Cidades de prazo especial mantêm o próprio prazo de coleta.</p>
+      <div class="controles">
+        <div class="controle">
+          <label for="prazo-coleta">Prazo de coleta (dias úteis): <output id="saida-prazo" for="prazo-coleta">2</output></label>
+          <input id="prazo-coleta" type="range" min="1" max="10" step="1" value="2" aria-describedby="dica-prazo">
+          <span id="dica-prazo" class="controle__dica">Hoje: 2 dias úteis</span>
+        </div>
+        <div class="controle">
+          <label for="acrescimo-entrega">Acréscimo no prazo de entrega (dias úteis): <output id="saida-acrescimo" for="acrescimo-entrega">0</output></label>
+          <input id="acrescimo-entrega" type="range" min="0" max="10" step="1" value="0" aria-describedby="dica-acrescimo">
+          <span id="dica-acrescimo" class="controle__dica">Hoje: sem acréscimo</span>
+        </div>
+        <button id="restaurar-simulador" class="botao botao--secundario" type="button">Voltar à situação atual</button>
+      </div>
+      <div id="cartoes-simulador" class="cartoes" aria-live="polite"></div>
+      <div class="graficos">
+        <figure class="grafico-caixa">
+          <figcaption class="grafico-caixa__titulo">Entrega no prazo por polo: atual e cenário</figcaption>
+          <div class="grafico"><canvas id="grafico-simulador-polos" role="img" aria-label="Entrega no prazo por polo, atual e no cenário"></canvas></div>
+        </figure>
+        <figure class="grafico-caixa">
+          <figcaption class="grafico-caixa__titulo">E se o prazo de entrega aumentasse?</figcaption>
+          <div class="grafico"><canvas id="grafico-curva" role="img" aria-label="Entrega no prazo conforme o acréscimo no leadtime"></canvas></div>
+          <p id="nota-curva" class="nota"></p>
+        </figure>
+      </div>
+    </section>
+
     <section id="conferencia" class="conferencia" aria-labelledby="titulo-conferencia" hidden>
       <h2 id="titulo-conferencia" class="secao__titulo">Conferência dos números</h2>
       <ul id="lista-conferencia" class="conferencia__lista"></ul>

@@ -32,3 +32,9 @@ export function formatarMesCurto(anoMes) {
   const [ano, mes] = anoMes.split("-");
   return `${MESES[Number(mes) - 1]}/${ano.slice(2)}`;
 }
+
+// 4.4 vira "+4,4 pontos"; zero vira "0,0 pontos"
+const pontos = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+export function formatarPontos(valor) {
+  return valor === null || valor === undefined ? "–" : `${pontos.format(valor)} pontos`;
+}

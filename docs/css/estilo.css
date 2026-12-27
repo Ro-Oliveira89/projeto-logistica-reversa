@@ -91,6 +91,17 @@ body {
 .nota { margin: 8px 0 0; font-size: 0.78rem; color: var(--cinza); }
 .vazio { background: #FFF2CC; border: 1px solid #FFC000; border-radius: var(--raio); padding: 10px 14px; color: #7F6000; }
 
+/* Simulador */
+.simulador { margin-top: 36px; }
+.controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px; margin-bottom: 16px; }
+.controle { display: flex; flex-direction: column; gap: 6px; min-width: 260px; flex: 1 1 260px; max-width: 420px; }
+.controle label { font-size: 0.9rem; color: var(--cinza); }
+.controle output { font-weight: 700; color: var(--azul); font-size: 1.05rem; }
+.controle input[type="range"] { width: 100%; accent-color: var(--laranja); height: 28px; }
+.controle__dica { font-size: 0.78rem; color: var(--cinza); }
+.botao--secundario { background: var(--branco); color: var(--azul); border: 1px solid var(--azul); }
+.botao--secundario:hover { background: #EEF2FA; }
+
 /* Conferência dos números (aparece com ?conferir no final do endereço) */
 .conferencia { margin-top: 28px; }
 .conferencia__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
