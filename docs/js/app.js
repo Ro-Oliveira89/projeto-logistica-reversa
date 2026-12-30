@@ -2,12 +2,16 @@ import { carregarDados } from "./dados.js";
 import { cidadesComMaisAtrasos, filtrar, indicadores, porMes, porPolo, valoresUnicos } from "./calculos.js";
 import { conferir } from "./conferir.js";
 import { curvaPorAcrescimo, primeiroAcrescimoQueAlcanca, simularColeta, simularEntrega } from "./simulador.js";
+import { iniciarTema, paleta } from "./tema.js";
+import { desenharTabela } from "./tabelas.js";
 import { formatarData, formatarInteiro, formatarMes, formatarMesCurto, formatarPercentual, formatarPercentualCurto, formatarPontos } from "./formatos.js";
 
-const AZUL = "#1F3864";
-const LARANJA = "#ED7D31";
-const CINZA = "#A6A6A6";
-const VERMELHO = "#C00000";
+// As cores mudam com o tema (claro ou escuro). carregarPaleta() as atualiza antes de desenhar os gráficos.
+let AZUL, LARANJA, LARANJA_TEXTO, CINZA, VERMELHO, TEXTO, TEXTO_SUAVE, GRADE;
+function carregarPaleta() {
+  ({ azul: AZUL, laranja: LARANJA, laranjaTexto: LARANJA_TEXTO, cinza: CINZA, vermelho: VERMELHO,
+     texto: TEXTO, textoSuave: TEXTO_SUAVE, grade: GRADE } = paleta());
+}
 const FAIXA_FRACA = 0.35; // transparência das barras que não estão selecionadas
 
 const estado = { uf: "", polo: "", mes: "" }; // os filtros que estão ativos
@@ -52,7 +56,7 @@ const rotulosNasBarras = {
     const { ctx } = grafico;
     ctx.save();
     ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = AZUL;
+    ctx.fillStyle = TEXTO;
     ctx.textBaseline = "middle";
     grafico.getDatasetMeta(0).data.forEach((barra, i) => {
       const valor = grafico.data.datasets[0].data[i];
@@ -78,7 +82,7 @@ const linhaDeReferencia = {
     ctx.lineTo(x, chartArea.bottom);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = LARANJA;
+    ctx.fillStyle = LARANJA_TEXTO;
     ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(opcoes.rotulo, x + 6, chartArea.top + 12);
     ctx.restore();
@@ -97,15 +101,15 @@ const marcadoresDoSimulador = {
     if (opcoes.media !== null && opcoes.media !== undefined) {
       const y = scales.y.getPixelForValue(opcoes.media);
       ctx.strokeStyle = LARANJA;
-      ctx.fillStyle = LARANJA;
+      ctx.fillStyle = LARANJA_TEXTO;
       ctx.beginPath(); ctx.moveTo(chartArea.left, y); ctx.lineTo(chartArea.right, y); ctx.stroke();
       ctx.textAlign = "right";
       ctx.fillText(`Média atual: ${formatarPercentual(opcoes.media)}`, chartArea.right - 4, y - 5);
     }
     if (opcoes.acrescimo !== undefined) {
       const x = scales.x.getPixelForValue(opcoes.acrescimo);
-      ctx.strokeStyle = "#595959";
-      ctx.fillStyle = "#595959";
+      ctx.strokeStyle = TEXTO_SUAVE;
+      ctx.fillStyle = TEXTO_SUAVE;
       ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke();
       ctx.textAlign = "left";
       ctx.fillText(`Cenário: +${opcoes.acrescimo}`, x + 5, chartArea.top + 12);
@@ -126,10 +130,10 @@ function cursorDeMao(evento, elementos) {
 
 function criarGraficos() {
   Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif";
-  Chart.defaults.color = "#595959";
+  Chart.defaults.color = TEXTO_SUAVE;
   // Quem pede "reduzir movimento" no sistema não vê animação nos gráficos.
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
-  const eixoPercentual = { min: 0, max: 1, ticks: { callback: (v) => formatarPercentualCurto(v) }, grid: { color: "#E5E8EE" } };
+  const eixoPercentual = { min: 0, max: 1, ticks: { callback: (v) => formatarPercentualCurto(v) }, grid: { color: GRADE } };
 
   graficos.mes = new Chart(document.getElementById("grafico-mes"), {
     data: {
@@ -183,7 +187,7 @@ function criarGraficos() {
       maintainAspectRatio: false,
       animation: { duration: 250 },
       layout: { padding: { right: 36 } },
-      scales: { x: { beginAtZero: true, grid: { color: "#E5E8EE" } }, y: { grid: { display: false } } },
+      scales: { x: { beginAtZero: true, grid: { color: GRADE } }, y: { grid: { display: false } } },
       plugins: { legend: { display: false }, rotulosNasBarras: { formatar: formatarInteiro } },
     },
     plugins: [rotulosNasBarras],
@@ -252,6 +256,8 @@ function atualizarGraficoMes(oms) {
   g.data.datasets[1].data = meses.map((m) => m.pctEntrega);
   g.data.datasets[1].pointBackgroundColor = corDestacada(g.$meses, estado.mes, LARANJA);
   g.update();
+  desenharTabela("tabela-mes", "Entrega no prazo e cobertura por mês", ["Mês da solicitação", "OMs", "Entregas no prazo", "OMs com entrega registrada"],
+    meses.map((m) => [formatarMes(m.mes), formatarInteiro(m.oms), formatarPercentual(m.pctEntrega), formatarPercentual(m.pctCobertura)]));
   const ultimo = meses[meses.length - 1];
   document.getElementById("grafico-mes").setAttribute("aria-label",
     ultimo ? `Entrega no prazo e cobertura por mês, de ${formatarMes(meses[0].mes)} a ${formatarMes(ultimo.mes)}. No último mês, ${formatarPercentual(ultimo.pctEntrega)} de entregas no prazo e ${formatarPercentual(ultimo.pctCobertura)} das OMs com entrega registrada.` : "Sem dados");
@@ -270,6 +276,8 @@ function atualizarGraficoPolos(oms) {
   });
   g.options.plugins.linhaDeReferencia = { valor: media, rotulo: `Média: ${formatarPercentual(media)}` };
   g.update();
+  desenharTabela("tabela-polos", "Entrega no prazo por polo, do pior para o melhor", ["Polo", "OMs", "Coletas no prazo", "Entregas no prazo"],
+    polos.map((p) => [p.polo, formatarInteiro(p.oms), formatarPercentual(p.pctColeta), formatarPercentual(p.pctEntrega)]));
   const pior = polos[0];
   const melhor = polos[polos.length - 1];
   document.getElementById("grafico-polos").setAttribute("aria-label",
@@ -282,6 +290,8 @@ function atualizarGraficoCidades(oms) {
   g.data.labels = cidades.map((c) => c.cidade);
   g.data.datasets[0].data = cidades.map((c) => c.atrasos);
   g.update();
+  desenharTabela("tabela-cidades", "Cidades com mais entregas fora do prazo", ["Cidade", "Entregas fora do prazo"],
+    cidades.map((c) => [c.cidade, formatarInteiro(c.atrasos)]));
   const soma = cidades.slice(0, 5).reduce((s, c) => s + c.atrasos, 0);
   document.getElementById("nota-cidades").textContent = total
     ? `${formatarInteiro(total)} entregas fora do prazo no conjunto filtrado. As 5 primeiras cidades concentram ${formatarPercentual(soma / total)} delas.`
@@ -322,6 +332,8 @@ function atualizarSimulador() {
   g.data.datasets[0].data = polos.map((p) => p.pctEntrega);
   g.data.datasets[1].data = polos.map((p) => simularEntrega(filtrar(semPolo, { polo: p.polo }), simulador.acrescimo).pct);
   g.update();
+  desenharTabela("tabela-simulador-polos", "Entrega no prazo por polo, atual e no cenário", ["Polo", "Atual", "Cenário"],
+    polos.map((p, i) => [p.polo, formatarPercentual(g.data.datasets[0].data[i]), formatarPercentual(g.data.datasets[1].data[i])]));
 
   const mediaAtual = indicadores(semPolo).pctEntrega;
   const curva = graficos.curva;
@@ -336,6 +348,9 @@ function atualizarSimulador() {
   curva.data.datasets[2].label = melhor ? `Melhor polo (${melhor.polo})` : "Melhor polo";
   curva.options.plugins.marcadoresDoSimulador = { media: mediaAtual, acrescimo: simulador.acrescimo };
   curva.update();
+  desenharTabela("tabela-curva", "Entrega no prazo conforme o acréscimo no prazo de entrega",
+    ["Acréscimo (dias úteis)", ...curva.data.datasets.map((d) => d.label)],
+    curva.data.labels.map((rotulo, i) => [`+${rotulo}`, ...curva.data.datasets.map((d) => formatarPercentual(d.data[i] ?? null))]));
 
   let nota = "";
   if (pior && mediaAtual !== null) {
@@ -427,8 +442,19 @@ function desenharConferencia(resultados) {
   document.getElementById("conferencia").hidden = false;
 }
 
+// ---------- Tema ----------
+function aoMudarOTema() {
+  carregarPaleta();
+  if (todasAsOms.length === 0) return;
+  for (const g of Object.values(graficos)) g.destroy();
+  criarGraficos();
+  atualizar();
+}
+
 // ---------- Início ----------
 async function iniciar() {
+  carregarPaleta();
+  iniciarTema(aoMudarOTema);
   try {
     const { oms, meta } = await carregarDados();
     todasAsOms = oms;

@@ -4,19 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Logística reversa: painel interativo</title>
-  <meta name="description" content="Painel interativo de logística reversa com dados sintéticos: prazos de coleta e entrega, polos e qualidade dos dados.">
+  <meta name="description" content="Painel interativo de logística reversa com dados sintéticos: prazos de coleta e entrega, polos, simulador de prazos e qualidade dos dados.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231F3864'/%3E%3Crect x='6' y='17' width='5' height='9' fill='%23ED7D31'/%3E%3Crect x='13.5' y='11' width='5' height='15' fill='%23ffffff'/%3E%3Crect x='21' y='6' width='5' height='20' fill='%23ED7D31'/%3E%3C/svg%3E">
+
+  <!-- Prévia ao compartilhar o link (LinkedIn, WhatsApp...). Troque Ro-Oliveira89 pelo seu usuário do GitHub. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Logística reversa: painel interativo (dados sintéticos)">
+  <meta property="og:description" content="Do Excel ao Power BI, com SQL e Python no caminho: prazos de coleta e entrega, polos, simulador e qualidade dos dados.">
+  <meta property="og:url" content="https://Ro-Oliveira89.github.io/projeto-logistica-reversa/">
+  <meta property="og:image" content="https://Ro-Oliveira89.github.io/projeto-logistica-reversa/imagens/og_painel.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Aplica o tema antes de desenhar a página, para não piscar -->
+  <script>
+    (function () {
+      try {
+        var salvo = localStorage.getItem("tema-do-painel");
+        var tema = salvo || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro");
+        document.documentElement.dataset.tema = tema;
+      } catch (erro) {
+        document.documentElement.dataset.tema = "claro";
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="css/estilo.css">
   <script src="js/vendor/chart.umd.min.js"></script>
 </head>
 <body>
+  <a class="pular" href="#principal">Pular para o conteúdo</a>
+
   <header class="topo">
     <div class="topo__conteudo">
-      <h1 class="topo__titulo">Logística reversa</h1>
-      <p id="subtitulo" class="topo__subtitulo">Carregando os dados…</p>
+      <div>
+        <h1 class="topo__titulo">Logística reversa</h1>
+        <p id="subtitulo" class="topo__subtitulo">Carregando os dados…</p>
+      </div>
+      <div class="topo__ferramentas">
+        <button id="botao-tema" class="botao botao--secundario" type="button" aria-pressed="false">Modo escuro</button>
+      </div>
     </div>
+    <nav class="navegacao" aria-label="Seções da página">
+      <ul>
+        <li><a href="#visao-geral">Visão geral</a></li>
+        <li><a href="#graficos">Gráficos</a></li>
+        <li><a href="#simulador">Simulador</a></li>
+        <li><a href="#sobre">Sobre os dados</a></li>
+      </ul>
+    </nav>
   </header>
 
-  <main class="conteudo">
+  <main id="principal" class="conteudo" tabindex="-1">
+    <noscript><p class="erro">Esta página precisa de JavaScript para desenhar os gráficos. Os números também estão no repositório do projeto.</p></noscript>
+
     <section class="filtros" aria-labelledby="titulo-filtros">
       <h2 id="titulo-filtros" class="visualmente-oculto">Filtros</h2>
       <div class="filtro">
@@ -35,36 +76,38 @@
     </section>
     <p id="resumo-filtros" class="resumo-filtros" aria-live="polite"></p>
 
-    <section aria-labelledby="titulo-visao-geral">
+    <section class="secao" id="visao-geral" aria-labelledby="titulo-visao-geral">
       <h2 id="titulo-visao-geral" class="secao__titulo">Visão geral</h2>
       <div id="cartoes" class="cartoes"></div>
     </section>
 
-    <section aria-labelledby="titulo-graficos">
+    <section class="secao" id="graficos" aria-labelledby="titulo-graficos">
       <h2 id="titulo-graficos" class="secao__titulo">Prazos por mês, polo e cidade</h2>
-      <p class="dica">Clique em uma barra para filtrar. Clique de novo para tirar o filtro.</p>
+      <p class="dica">Clique em uma barra para filtrar. Clique de novo para tirar o filtro. Cada gráfico tem uma tabela com os mesmos números logo abaixo.</p>
       <p id="vazio" class="vazio" hidden>Nenhuma OM com esses filtros. Use "Limpar filtros" para voltar.</p>
-      <div id="graficos" class="graficos">
+      <div id="area-graficos" class="graficos">
         <figure class="grafico-caixa">
           <figcaption class="grafico-caixa__titulo">Entrega no prazo e cobertura por mês</figcaption>
           <div class="grafico"><canvas id="grafico-mes" role="img" aria-label="Gráfico de entrega no prazo por mês"></canvas></div>
           <p class="nota">As barras mostram quantas OMs do mês já têm entrega registrada; a linha, quantas entregas ficaram no prazo. Mês recente com barra baixa ainda não pode ser comparado com os outros.</p>
+          <details id="tabela-mes" class="tabela-alternativa"><summary>Ver os números em tabela</summary><div class="tabela-rolavel"></div></details>
         </figure>
         <figure class="grafico-caixa">
           <figcaption class="grafico-caixa__titulo">Entrega no prazo por polo</figcaption>
           <div class="grafico"><canvas id="grafico-polos" role="img" aria-label="Gráfico de entrega no prazo por polo"></canvas></div>
           <p class="nota">Laranja: abaixo da média do conjunto filtrado. A linha tracejada marca a média.</p>
+          <details id="tabela-polos" class="tabela-alternativa"><summary>Ver os números em tabela</summary><div class="tabela-rolavel"></div></details>
         </figure>
         <figure class="grafico-caixa grafico-caixa--largo">
           <figcaption class="grafico-caixa__titulo">As 10 cidades com mais entregas fora do prazo</figcaption>
           <div class="grafico grafico--alto"><canvas id="grafico-cidades" role="img" aria-label="Gráfico das cidades com mais entregas fora do prazo"></canvas></div>
           <p id="nota-cidades" class="nota"></p>
+          <details id="tabela-cidades" class="tabela-alternativa"><summary>Ver os números em tabela</summary><div class="tabela-rolavel"></div></details>
         </figure>
       </div>
     </section>
 
-
-    <section class="simulador" aria-labelledby="titulo-simulador">
+    <section class="secao" id="simulador" aria-labelledby="titulo-simulador">
       <h2 id="titulo-simulador" class="secao__titulo">Simulador de prazos</h2>
       <p class="dica">E se o prazo mudasse? Mexa nos controles e veja o efeito. O simulador respeita os filtros acima. Cidades de prazo especial mantêm o próprio prazo de coleta.</p>
       <div class="controles">
@@ -81,20 +124,47 @@
         <button id="restaurar-simulador" class="botao botao--secundario" type="button">Voltar à situação atual</button>
       </div>
       <div id="cartoes-simulador" class="cartoes" aria-live="polite"></div>
-      <div class="graficos">
+      <div class="graficos" style="margin-top:12px">
         <figure class="grafico-caixa">
           <figcaption class="grafico-caixa__titulo">Entrega no prazo por polo: atual e cenário</figcaption>
           <div class="grafico"><canvas id="grafico-simulador-polos" role="img" aria-label="Entrega no prazo por polo, atual e no cenário"></canvas></div>
+          <details id="tabela-simulador-polos" class="tabela-alternativa"><summary>Ver os números em tabela</summary><div class="tabela-rolavel"></div></details>
         </figure>
         <figure class="grafico-caixa">
           <figcaption class="grafico-caixa__titulo">E se o prazo de entrega aumentasse?</figcaption>
           <div class="grafico"><canvas id="grafico-curva" role="img" aria-label="Entrega no prazo conforme o acréscimo no leadtime"></canvas></div>
           <p id="nota-curva" class="nota"></p>
+          <details id="tabela-curva" class="tabela-alternativa"><summary>Ver os números em tabela</summary><div class="tabela-rolavel"></div></details>
         </figure>
       </div>
     </section>
 
-    <section id="conferencia" class="conferencia" aria-labelledby="titulo-conferencia" hidden>
+    <section class="secao" id="sobre" aria-labelledby="titulo-sobre">
+      <h2 id="titulo-sobre" class="secao__titulo">Sobre os dados</h2>
+      <div class="sobre">
+        <p>Este painel é o último capítulo de um projeto de portfólio: um controle de logística reversa que nasceu em Excel e foi refeito em SQL, Python, Power BI e nesta página. Cada ferramenta conta a mesma história e, de propósito, dá os mesmos números.</p>
+
+        <h3>Os dados são sintéticos</h3>
+        <p>Nenhuma OM, cidade de cliente, polo ou pessoa é real. Os dados foram gerados por um script em Python, com semente fixa, e têm falhas de qualidade injetadas de propósito (datas absurdas, quantidades vazias, cidades fora da base) para que as verificações automáticas tivessem o que encontrar.</p>
+
+        <h3>Como ler os números</h3>
+        <ul>
+          <li><strong>Coletas e entregas no prazo</strong> consideram só as OMs já avaliadas, isto é, as que já foram coletadas ou entregues. As pendentes entram nos cartões de pendências.</li>
+          <li><strong>Prazo</strong> é contado em dias úteis, sem fins de semana e feriados.</li>
+          <li><strong>Mês recente engana:</strong> o último mês tem poucas entregas registradas, e as que já terminaram são as rápidas. Por isso o gráfico mostra também a cobertura.</li>
+          <li><strong>O simulador</strong> compara os dias úteis que cada OM realmente levou com um prazo diferente. Cidades com prazo de coleta especial e OMs com previsão combinada à mão mantêm o próprio resultado.</li>
+        </ul>
+
+        <h3>Como os números foram conferidos</h3>
+        <p>Os cartões, os polos, os meses e o simulador dão o mesmo resultado no Excel, no SQL, no Python e no Power BI. Esta página também confere a si mesma: acrescente <code>?conferir</code> ao final do endereço para ver a lista de números esperados e se cada um bate.</p>
+
+        <h3>Como esta página foi feita</h3>
+        <p>HTML, CSS e JavaScript sem framework; gráficos com Chart.js; dados em arquivos JSON gerados pelo Python. Funciona no celular, tem modo escuro e cada gráfico tem uma tabela equivalente para leitores de tela. O código e a documentação completa estão em
+          <a href="https://github.com/Ro-Oliveira89/projeto-logistica-reversa">github.com/Ro-Oliveira89/projeto-logistica-reversa</a>.</p>
+      </div>
+    </section>
+
+    <section id="conferencia" class="secao" aria-labelledby="titulo-conferencia" hidden>
       <h2 id="titulo-conferencia" class="secao__titulo">Conferência dos números</h2>
       <ul id="lista-conferencia" class="conferencia__lista"></ul>
     </section>
@@ -102,7 +172,7 @@
   </main>
 
   <footer class="rodape">
-    <p>Dados 100% sintéticos, gerados por script. O projeto completo (Excel, SQL, Python, Power BI e esta página) está em
+    <p>Dados 100% sintéticos, gerados por script. Projeto completo (Excel, SQL, Python, Power BI e esta página):
       <a href="https://github.com/Ro-Oliveira89/projeto-logistica-reversa">github.com/Ro-Oliveira89/projeto-logistica-reversa</a>.</p>
   </footer>
 
